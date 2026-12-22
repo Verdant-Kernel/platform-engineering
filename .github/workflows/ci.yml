@@ -1,0 +1,23 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+
+jobs:
+  tofu:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: infra
+    steps:
+      - uses: actions/checkout@v4
+      - uses: opentofu/setup-opentofu@v2
+      - name: Format
+        run: tofu fmt -check -recursive
+      - name: Init
+        run: tofu init -backend=false
+      - name: Validate
+        run: tofu validate

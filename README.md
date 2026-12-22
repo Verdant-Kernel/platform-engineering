@@ -1,6 +1,6 @@
 # Verdant Kernel platform engineering
 
-Shared Verdant Kernel platform tooling. GCP infrastructure lives here now; templates and CLIs come later.
+Shared Verdant Kernel platform tooling. GCP infrastructure lives here now; templates, CLIs, and other tooling come later.
 
 ## Bootstrap GCP
 
@@ -17,3 +17,40 @@ The wizard walks through `gcloud auth login`, Application Default Credentials, a
 ```
 
 Copy `.env.example` to `.env` if you want to set `BILLING_ACCOUNT_ID` yourself. Bootstrap uses the active gcloud user session and never creates service-account JSON keys.
+
+## Apply OpenTofu
+
+After bootstrap, apply the stack (the wizard does not apply yet):
+
+```bash
+cd infra
+tofu init
+tofu apply
+```
+
+The GCS backend locks natively and that lock is always on. OpenTofu rejects `use_lockfile` on the GCS backend, so `backend.tf` sets only `bucket` and `prefix`.
+
+## Upload media
+
+Store pull request, issue, and documentation binaries in `verdantkernel-repo-media` instead of git. Object keys follow:
+
+```text
+<repo>/<context>/<YYYYMMDD-HHMMSS>-<filename>
+```
+
+Examples:
+
+- `groop/pr-38/20261222-194400-after.png`
+- `groop/issue-42/20261222-194400-repro.png`
+
+Upload with:
+
+```bash
+gcloud storage cp after.png gs://verdantkernel-repo-media/groop/pr-38/20261222-194400-after.png
+```
+
+The public URL is:
+
+```text
+https://storage.googleapis.com/verdantkernel-repo-media/<object-key>
+```
