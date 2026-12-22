@@ -17,6 +17,7 @@ concurrency:
 env:
   GCP_PROJECT_ID: vk-platform-engineering
   TOFU_DIR: infra
+  TFSTATE_BUCKET: vk-platform-engineering-tfstate
 
 jobs:
   plan:
@@ -30,6 +31,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       sha: ${{ steps.meta.outputs.sha }}
+      tfplan_uri: ${{ steps.plan.outputs.tfplan_uri }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -64,12 +66,21 @@ jobs:
           tofu_wrapper: false
 
       - name: Tofu plan
+        id: plan
         working-directory: ${{ env.TOFU_DIR }}
         run: |
           set -euo pipefail
           tofu init -input=false
-          tofu plan -input=false -no-color -out=tfplan
+          # Keep plan output off the public job log until the redaction check passes.
+          bash "$GITHUB_WORKSPACE/.github/scripts/cd-plan.sh" run-checked \
+            "$RUNNER_TEMP/tofu-plan.log" \
+            tofu plan -input=false -no-color -out=tfplan
           tofu show -no-color tfplan > plan.txt
+          bash "$GITHUB_WORKSPACE/.github/scripts/cd-plan.sh" assert-plan-redacted plan.txt
+          tfplan_uri="gs://${TFSTATE_BUCKET}/cd/${GITHUB_RUN_ID}/tfplan"
+          gcloud storage cp tfplan "$tfplan_uri"
+          rm -f tfplan
+          echo "tfplan_uri=${tfplan_uri}" >> "$GITHUB_OUTPUT"
 
       - name: Publish Tofu plan
         working-directory: ${{ env.TOFU_DIR }}
@@ -84,10 +95,12 @@ jobs:
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 
+      # GitHub keeps only the checked human-readable plan. The binary plan
+      # stores state values, so it stays in the private Tofu state bucket.
       - uses: actions/upload-artifact@v7
         with:
           name: tofu-plan
-          path: infra/tfplan
+          path: infra/plan.txt
           if-no-files-found: error
           retention-days: 14
 
@@ -127,14 +140,19 @@ jobs:
           tofu_version: 1.12.3
           tofu_wrapper: false
 
-      - uses: actions/download-artifact@v7
-        with:
-          name: tofu-plan
-          path: infra
+      - name: Download private Tofu plan
+        working-directory: ${{ env.TOFU_DIR }}
+        env:
+          TFPLAN_URI: ${{ needs.plan.outputs.tfplan_uri }}
+        run: |
+          set -euo pipefail
+          gcloud storage cp "$TFPLAN_URI" tfplan
 
       - name: Apply the published Tofu plan
         working-directory: ${{ env.TOFU_DIR }}
         run: |
           set -euo pipefail
           tofu init -input=false
-          tofu apply -input=false -no-color tfplan
+          bash "$GITHUB_WORKSPACE/.github/scripts/cd-plan.sh" run-checked \
+            "$RUNNER_TEMP/tofu-apply.log" \
+            tofu apply -input=false -no-color tfplan

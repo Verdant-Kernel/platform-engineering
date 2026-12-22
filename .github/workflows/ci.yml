@@ -25,3 +25,6 @@ jobs:
         run: tofu init -backend=false
       - name: Validate
         run: tofu validate
+      - name: CD plan privacy
+        working-directory: .
+        run: bash .github/scripts/cd-plan.test.sh
