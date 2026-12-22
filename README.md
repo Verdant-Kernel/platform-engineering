@@ -10,7 +10,7 @@ From the repo root, after installing the Google Cloud SDK:
 ./scripts/gcp-bootstrap-wizard.sh
 ```
 
-The wizard walks through `gcloud auth login`, Application Default Credentials, and choosing a billing account. It writes `BILLING_ACCOUNT_ID` to `.env`, then runs the idempotent bootstrap:
+The wizard walks through `gcloud auth login`, Application Default Credentials, and choosing a billing account. It writes `BILLING_ACCOUNT_ID` to `.env`, then runs the idempotent bootstrap. After bootstrap it can run `tofu init` and `tofu apply` once you confirm the world-readable `verdantkernel-repo-media` bucket. Apply uses user ADC and never creates service-account JSON keys.
 
 ```bash
 ./scripts/bootstrap.sh
@@ -20,7 +20,7 @@ Copy `.env.example` to `.env` if you want to set `BILLING_ACCOUNT_ID` yourself. 
 
 ## Apply OpenTofu
 
-After bootstrap, apply the stack (the wizard does not apply yet):
+After bootstrap, you can apply from the wizard or by hand:
 
 ```bash
 cd infra

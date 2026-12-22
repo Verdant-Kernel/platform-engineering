@@ -216,7 +216,7 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 ENV_FILE="$ROOT/.env"
 
-TOTAL_STAGES=4
+TOTAL_STAGES=9
 
 banner "GCP bootstrap"
 
@@ -280,11 +280,93 @@ stage "Bootstrap: create project and state bucket"
 say "This will create or reuse project vk-platform-engineering,"
 say "link billing account $BILLING_ACCOUNT_ID, enable APIs, and"
 say "create or update gs://verdantkernel-platform-engineering-tfstate."
+BOOTSTRAP_RAN=0
 if confirm "Run scripts/bootstrap.sh now?"; then
   "$ROOT/scripts/bootstrap.sh"
+  BOOTSTRAP_RAN=1
 else
   warn "skipped bootstrap"
   SKIPPED+=("bootstrap (run ./scripts/bootstrap.sh)")
+fi
+
+# ── OpenTofu install ─────────────────────────────────────────────────────
+stage "OpenTofu: check tofu"
+if (( !BOOTSTRAP_RAN )); then
+  warn "bootstrap was skipped; skipping OpenTofu apply"
+  SKIPPED+=("apply (bootstrap was skipped; re-run this wizard, or cd infra && tofu init && tofu apply)")
+else
+  say "Apply uses OpenTofu against the state bucket. No service-account JSON keys."
+  if ! command -v tofu >/dev/null 2>&1; then
+    warn "tofu is not installed."
+    open_url "https://opentofu.org/docs/intro/install/"
+    step "Install OpenTofu, then re-run this wizard."
+    exit 1
+  fi
+  say "tofu is installed: $(tofu version | head -n1)"
+fi
+
+# ── ADC still works ──────────────────────────────────────────────────────
+stage "gcloud: confirm ADC for OpenTofu"
+if (( !BOOTSTRAP_RAN )); then
+  warn "bootstrap was skipped; skipping ADC check for apply"
+else
+  say "OpenTofu uses Application Default Credentials (ADC) from this machine."
+  if gcloud auth application-default print-access-token >/dev/null 2>&1; then
+    say "ADC is present."
+  else
+    warn "ADC is missing."
+    open_url "https://cloud.google.com/docs/authentication/set-up-adc-local-dev-environment"
+    step "In this terminal, run: gcloud auth application-default login"
+    pause "Press Enter after ADC login finishes"
+    if ! gcloud auth application-default print-access-token >/dev/null 2>&1; then
+      warn "ADC is still missing; run gcloud auth application-default login and re-run this wizard"
+      exit 1
+    fi
+    say "ADC is present."
+  fi
+fi
+
+# ── Confirm apply ────────────────────────────────────────────────────────
+stage "Apply: confirm world-readable bucket"
+APPLY_CONFIRMED=0
+if (( !BOOTSTRAP_RAN )); then
+  warn "bootstrap was skipped; skipping apply confirmation"
+else
+  warn "Apply will make verdantkernel-repo-media world-readable (allUsers objectViewer)."
+  say "Anyone with an object URL can read those files."
+  if confirm "Apply the OpenTofu stack now?"; then
+    APPLY_CONFIRMED=1
+  else
+    warn "skipped tofu apply"
+    SKIPPED+=("tofu apply (cd infra && tofu init && tofu apply)")
+  fi
+fi
+
+# ── tofu init + apply ────────────────────────────────────────────────────
+stage "Apply: tofu init and apply"
+APPLIED=0
+if (( !BOOTSTRAP_RAN )); then
+  warn "bootstrap was skipped; skipping tofu init and apply"
+elif (( !APPLY_CONFIRMED )); then
+  warn "apply was not confirmed; skipping tofu init and apply"
+else
+  say "Running tofu init then interactive tofu apply in infra/ with user ADC."
+  (
+    cd "$ROOT/infra"
+    tofu init
+    tofu apply
+  )
+  APPLIED=1
+fi
+
+# ── Outputs ──────────────────────────────────────────────────────────────
+stage "Apply: outputs and public URL"
+if (( !APPLIED )); then
+  warn "stack was not applied; no tofu output"
+else
+  say "OpenTofu outputs:"
+  (cd "$ROOT/infra" && tofu output)
+  say "Public base URL: $(cd "$ROOT/infra" && tofu output -raw repo_media_base_url)"
 fi
 
 finish
