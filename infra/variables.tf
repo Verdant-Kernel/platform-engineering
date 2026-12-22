@@ -10,5 +10,5 @@ variable "region" {
 
 variable "repo_media_bucket_name" {
   type    = string
-  default = "verdantkernel-repo-media"
+  default = "vk-repo-media"
 }

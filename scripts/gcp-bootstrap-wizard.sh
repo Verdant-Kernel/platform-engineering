@@ -279,7 +279,7 @@ write_env BILLING_ACCOUNT_ID "$BILLING_ACCOUNT_ID"
 stage "Bootstrap: create project and state bucket"
 say "This will create or reuse project vk-platform-engineering,"
 say "link billing account $BILLING_ACCOUNT_ID, enable APIs, and"
-say "create or update gs://verdantkernel-platform-engineering-tfstate."
+say "create or update gs://vk-platform-engineering-tfstate."
 BOOTSTRAP_RAN=0
 if confirm "Run scripts/bootstrap.sh now?"; then
   "$ROOT/scripts/bootstrap.sh"
@@ -332,7 +332,7 @@ APPLY_CONFIRMED=0
 if (( !BOOTSTRAP_RAN )); then
   warn "bootstrap was skipped; skipping apply confirmation"
 else
-  warn "Apply will make verdantkernel-repo-media world-readable (allUsers objectViewer)."
+  warn "Apply will make vk-repo-media world-readable (allUsers objectViewer)."
   say "Anyone with an object URL can read those files."
   if confirm "Apply the OpenTofu stack now?"; then
     APPLY_CONFIRMED=1

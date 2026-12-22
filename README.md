@@ -1,6 +1,6 @@
 # Verdant Kernel platform engineering
 
-Shared Verdant Kernel platform tooling. GCP infrastructure lives here now; templates, CLIs, and other tooling come later.
+Shared Verdant Kernel platform tooling. GCP infrastructure lives here now; templates, CLIs, and other tooling come later. Domain terms live in [GLOSSARY.md](GLOSSARY.md).
 
 ## Bootstrap GCP
 
@@ -10,7 +10,7 @@ From the repo root, after installing the Google Cloud SDK:
 ./scripts/gcp-bootstrap-wizard.sh
 ```
 
-The wizard walks through `gcloud auth login`, Application Default Credentials, and choosing a billing account. It writes `BILLING_ACCOUNT_ID` to `.env`, then runs the idempotent bootstrap. After bootstrap it can run `tofu init` and `tofu apply` once you confirm the world-readable `verdantkernel-repo-media` bucket. Apply uses user ADC and never creates service-account JSON keys.
+The wizard walks through `gcloud auth login`, Application Default Credentials, and choosing a billing account. It writes `BILLING_ACCOUNT_ID` to `.env`, then runs the idempotent bootstrap. After bootstrap it can run `tofu init` and `tofu apply` once you confirm the world-readable `vk-repo-media` bucket. Apply uses user ADC and never creates service-account JSON keys.
 
 ```bash
 ./scripts/bootstrap.sh
@@ -32,7 +32,7 @@ The GCS backend locks natively and that lock is always on. OpenTofu rejects `use
 
 ## Upload media
 
-Store pull request, issue, and documentation binaries in `verdantkernel-repo-media` instead of git. Object keys follow:
+Store pull request, issue, and documentation binaries in `vk-repo-media` instead of git. Object keys follow:
 
 ```text
 <repo>/<context>/<YYYYMMDD-HHMMSS>-<filename>
@@ -46,11 +46,11 @@ Examples:
 Upload with:
 
 ```bash
-gcloud storage cp after.png gs://verdantkernel-repo-media/groop/pr-38/20261222-194400-after.png
+gcloud storage cp after.png gs://vk-repo-media/groop/pr-38/20261222-194400-after.png
 ```
 
 The public URL is:
 
 ```text
-https://storage.googleapis.com/verdantkernel-repo-media/<object-key>
+https://storage.googleapis.com/vk-repo-media/<object-key>
 ```

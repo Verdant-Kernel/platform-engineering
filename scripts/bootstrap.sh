@@ -6,7 +6,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 PROJECT_ID="vk-platform-engineering"
 PROJECT_NAME="VK Platform Engineering"
-STATE_BUCKET="gs://verdantkernel-platform-engineering-tfstate"
+STATE_BUCKET="gs://vk-platform-engineering-tfstate"
 STATE_LOCATION="us-east1"
 
 # Read KEY=value from repo-root .env. Supports write_env single quotes and
@@ -63,6 +63,12 @@ ensure_project() {
 }
 
 link_billing() {
+  local current
+  current="$(gcloud billing projects describe "$PROJECT_ID" --format='value(billingAccountName)' 2>/dev/null || true)"
+  if [[ "$current" == "billingAccounts/${BILLING_ACCOUNT_ID}" ]]; then
+    echo "billing account $BILLING_ACCOUNT_ID already linked to $PROJECT_ID"
+    return 0
+  fi
   echo "linking billing account $BILLING_ACCOUNT_ID to $PROJECT_ID"
   gcloud billing projects link "$PROJECT_ID" --billing-account="$BILLING_ACCOUNT_ID"
 }

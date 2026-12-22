@@ -1,6 +1,6 @@
 terraform {
   backend "gcs" {
-    bucket = "verdantkernel-platform-engineering-tfstate"
+    bucket = "vk-platform-engineering-tfstate"
     prefix = "platform-engineering/state"
   }
 }
