@@ -6,14 +6,18 @@ on:
     branches:
       - main
 
+permissions:
+  contents: read
+
 jobs:
-  tofu:
+  check:
     runs-on: ubuntu-latest
     defaults:
       run:
         working-directory: infra
     steps:
-      - uses: actions/checkout@v4
+      # v7 is required: this repo uses SHA-256 object IDs, which checkout@v4 cannot fetch.
+      - uses: actions/checkout@v7
       - uses: opentofu/setup-opentofu@v2
       - name: Format
         run: tofu fmt -check -recursive
@@ -21,3 +25,6 @@ jobs:
         run: tofu init -backend=false
       - name: Validate
         run: tofu validate
+      - name: CD plan privacy
+        working-directory: .
+        run: bash .github/scripts/cd-plan.test.sh
