@@ -20,7 +20,9 @@ Copy `.env.example` to `.env` if you want to set `BILLING_ACCOUNT_ID` yourself. 
 
 ## Apply OpenTofu
 
-After bootstrap, you can apply from the wizard or by hand:
+Changes land on `main` through a pull request. After CI succeeds on `main`, CD publishes a Tofu plan. Approve the `production` Environment to apply that plan.
+
+The first bootstrap can still apply from the wizard or by hand:
 
 ```bash
 cd infra
