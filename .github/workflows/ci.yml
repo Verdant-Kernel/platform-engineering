@@ -28,3 +28,6 @@ jobs:
       - name: CD plan privacy
         working-directory: .
         run: bash .github/scripts/cd-plan.test.sh
+      - name: Repo media onboarding
+        working-directory: .
+        run: bash .github/scripts/repo-media.test.sh

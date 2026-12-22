@@ -32,27 +32,6 @@ tofu apply
 
 The GCS backend locks natively and that lock is always on. OpenTofu rejects `use_lockfile` on the GCS backend, so `backend.tf` sets only `bucket` and `prefix`.
 
-## Upload media
+## Repo media
 
-Store pull request, issue, and documentation binaries in `vk-repo-media` instead of git. Object keys follow:
-
-```text
-<repo>/<context>/<YYYYMMDD-HHMMSS>-<filename>
-```
-
-Examples:
-
-- `groop/pr-38/20261222-194400-after.png`
-- `groop/issue-42/20261222-194400-repro.png`
-
-Upload with:
-
-```bash
-gcloud storage cp after.png gs://vk-repo-media/groop/pr-38/20261222-194400-after.png
-```
-
-The public URL is:
-
-```text
-https://storage.googleapis.com/vk-repo-media/<object-key>
-```
+Store pull request, issue, and documentation binaries in `vk-repo-media` instead of git. Consuming repositories onboard with [docs/repo-media.md](docs/repo-media.md).
